@@ -180,7 +180,7 @@ body.home .homecab h2{margin:0;font-size:24px}
 body.home aside{border:0;background:transparent;max-width:1400px;margin:0 auto;width:100%}
 body.home .filtros{grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);grid-template-columns:none;align-items:end;padding:16px 32px;border:0;column-gap:12px;row-gap:4px}
 body.home .filtros input{grid-row:1 / span 2;align-self:end}
-body.home .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:8px 32px 24px;overflow:visible}
+body.home .lista{display:grid;align-content:start;align-items:start;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:8px 32px 24px;overflow:visible}
 body.home .vid{margin:0;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--idle);border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px #0001;transition:.15s}
 body.home .vid:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0002}
 body.home .vid.okv{border-left-color:var(--ok)}body.home .vid.semv{border-left-color:var(--err)}body.home .vid.ina{border-left-color:var(--idle)}
@@ -275,6 +275,7 @@ async function licenca(){
    <p class="sub" style="margin-top:8px">Liberação por módulo principal (EMPRESASYMMODULOMENU). Submódulos seguem o módulo pai.</p>`;
 }
 document.addEventListener('DOMContentLoaded',()=>{const b=$('lic');if(b)b.onclick=e=>{e.stopPropagation();licenca()}});
+document.addEventListener('click',e=>{if(e.target.closest('#volta')){sel=null;modo('home');desenhaLista()}});
 let MODO='home';function modo(m){if(m)MODO=m;const g=localStorage.layout!=='lista';document.body.classList.toggle('home',g&&MODO==='home');document.body.classList.toggle('vidro',g&&MODO==='vidro');document.body.classList.toggle('lista',!g);const t=document.getElementById('lay');if(t)t.textContent=g?'☰ Lista':'▦ Grade';window.scrollTo(0,0)}
 const ETAPAS=[
  {k:'sym',n:'Produto SYM',i:'🏭',d:'Pai de fabricação'},
@@ -333,7 +334,7 @@ function filtrados(){
 }
 function desenhaLista(){
   const l=filtrados();
-  $('lista').innerHTML=l.map(v=>`<div class="vid ${v.ina?'ina':(v.usos?'okv':'semv')}${sel&&sel.id===v.id?' sel':''}" data-id="${v.id}"><span class="est">${v.ina?'inativo':(v.usos?'✔ ligado':'✖ sem acabado')}</span><b>${esc(v.des)}</b><small class="mono">${esc(v.cod)}</small>${v.pai?` <small style="color:var(--sub)">· pai ${esc(v.pai)} · ${v.usos??0} ligado(s)</small>`:''}${v.ina?' <span class="pill err">inativo</span>':''}</div>`).join('')||'<div class="carregando">Nenhum vidro com esse filtro.</div>';
+  $('lista').innerHTML=l.map(v=>`<div class="vid ${v.ina?'ina':(v.usos?'okv':'semv')}${sel&&sel.id===v.id?' sel':''}" data-id="${v.id}"><span class="est">${v.ina?'inativo':(v.usos?'✔ '+v.usos+' acabado(s)':'✖ sem acabado')}</span><b>${esc(v.des)}</b><small class="mono">${esc(v.cod)}</small>${v.pai?` <small style="color:var(--sub)">· pai ${esc(v.pai)} · ${v.usos??0} ligado(s)</small>`:''}${v.ina?' <span class="pill err">inativo</span>':''}</div>`).join('')||'<div class="carregando">Nenhum vidro com esse filtro.</div>';
   $('cont').textContent=`${l.length} de ${vidros.length} produtos de fabricação`;
   document.querySelectorAll('.vid').forEach(d=>d.onclick=()=>{sel=vidros.find(v=>v.id==d.dataset.id);modo('vidro');desenhaLista();analisa()});
   const k=[vidros.length,vidros.filter(v=>!v.ina&&v.usos).length,vidros.filter(v=>!v.ina&&!v.usos).length,vidros.filter(v=>v.ina).length];
