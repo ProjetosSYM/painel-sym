@@ -288,8 +288,10 @@ function Api-Licenca($base) {
 function Json($ctx, $obj, $status = 200) { $s = if ($null -eq $obj) { '[]' } else { ConvertTo-Json -InputObject $obj -Depth 8 -Compress }; if (-not $s) { $s = '[]' }; Responder $ctx $status 'application/json; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes($s)) }
 
 $authOk = '-'
-$l = New-Object System.Net.HttpListener
-$l.Prefixes.Add("http://localhost:$Porta/"); $l.Start()
+for (; $Porta -lt 8120; $Porta++) {
+    $l = New-Object System.Net.HttpListener; $l.Prefixes.Add("http://localhost:$Porta/")
+    try { $l.Start(); break } catch { $l.Close() }
+}
 Write-Host "Painel de Ligações: http://localhost:$Porta  (Ctrl+C para parar)"
 if(-not $env:PAINEL_SEMABRIR){Start-Process "http://localhost:$Porta"}
 try {

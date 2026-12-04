@@ -1,6 +1,6 @@
 # Painel SYM — regras para o Claude
 
-Este é o Painel de Ligações do SYM (produto → fabricação → estilo → projeto). Roda local em http://localhost:8099.
+Este é o Painel de Ligações do SYM (produto → fabricação → estilo → projeto). Roda local em http://localhost:8099 (ou a próxima porta livre).
 
 ## Fila de pedidos
 - Pedidos do botão "Corrigir com Claude" ficam em `pedidos\*.json` (status: novo → analisando → aguardando_ok → feito).
