@@ -220,7 +220,7 @@ details.prob .nosum{margin-left:auto}details.prob .nosum+.ver{margin-left:8px}
 <div class="bres" id="bres"></div>
 <div class="layout">
   <aside>
-    <div class="homecab"><div><h2 id="homeTit">Vidros da base</h2><p class="sub">Clique num vidro para ver a ligação da chapa até o projeto, os problemas, as empresas e simular um pedido.</p></div><div class="kpis" id="kpis"></div></div>
+    <div class="homecab"><div><h2 id="homeTit">Vidros da base</h2><p class="sub">Clique num vidro para ver a ligação da chapa até o projeto, os problemas, as empresas e simular um pedido.<br><span style="display:inline-block;margin-top:6px;padding:4px 10px;border-radius:8px;background:#f59e0b22;color:#f59e0b;font-size:12px">⚠ O selo do card (ex.: ✔ 4 acabado(s)) só conta os vidros acabados ligados à chapa. Empresas, layer e projeto são conferidos quando você abre o vidro.</span></p></div><div class="kpis" id="kpis"></div></div>
     <div class="filtros">
       <label>Referência</label><select id="fRef"></select>
       <label>Cor</label><select id="fCor"></select>
@@ -334,7 +334,7 @@ function filtrados(){
 }
 function desenhaLista(){
   const l=filtrados();
-  $('lista').innerHTML=l.map(v=>`<div class="vid ${v.ina?'ina':(v.usos?'okv':'semv')}${sel&&sel.id===v.id?' sel':''}" data-id="${v.id}"><span class="est">${v.ina?'inativo':(v.usos?'✔ '+v.usos+' acabado(s)':'✖ sem acabado')}</span><b>${esc(v.des)}</b><small class="mono">${esc(v.cod)}</small>${v.pai?` <small style="color:var(--sub)">· pai ${esc(v.pai)} · ${v.usos??0} ligado(s)</small>`:''}${v.ina?' <span class="pill err">inativo</span>':''}</div>`).join('')||'<div class="carregando">Nenhum vidro com esse filtro.</div>';
+  $('lista').innerHTML=l.map(v=>`<div class="vid ${v.ina?'ina':(v.usos?'okv':'semv')}${sel&&sel.id===v.id?' sel':''}" data-id="${v.id}"><span class="est" title="Só conta os acabados ligados à chapa. A verificação completa aparece ao abrir o vidro.">${v.ina?'inativo':(v.usos?'✔ '+v.usos+' acabado(s)':'✖ sem acabado')}</span><b>${esc(v.des)}</b><small class="mono">${esc(v.cod)}</small>${v.pai?` <small style="color:var(--sub)">· pai ${esc(v.pai)} · ${v.usos??0} ligado(s)</small>`:''}${v.ina?' <span class="pill err">inativo</span>':''}</div>`).join('')||'<div class="carregando">Nenhum vidro com esse filtro.</div>';
   $('cont').textContent=`${l.length} de ${vidros.length} produtos de fabricação`;
   document.querySelectorAll('.vid').forEach(d=>d.onclick=()=>{sel=vidros.find(v=>v.id==d.dataset.id);modo('vidro');desenhaLista();analisa()});
   const k=[vidros.length,vidros.filter(v=>!v.ina&&v.usos).length,vidros.filter(v=>!v.ina&&!v.usos).length,vidros.filter(v=>v.ina).length];
