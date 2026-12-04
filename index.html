@@ -307,7 +307,7 @@ async function carregaVidros(){
   $('lista').innerHTML=base?'<div class="carregando"><div class="spin"></div>Lendo os vidros da base…</div>':'';
   if(!base)return;
   try{vidros=arr(await api('/api/vidros?base='+base)).map(v=>({...v,ref:String(v.ref??'').trim(),cor:String(v.cor??'').trim(),esp:String(v.esp??'').trim()}));montaFiltros();desenhaLista();if(!vidros.length)semFab(base)}
-  catch(e){if(/Login failed|Falha de logon/.test(e.message))pedeLogin(base);$('lista').innerHTML=`<div class="erro-api">Não conectou: ${esc(e.message)}<br><small>Confira a VPN.</small></div>`}
+  catch(e){$('homeTit').textContent='Vidros da base '+($('base').selectedOptions[0]?.text||'');$('kpis').innerHTML='';if(/Login failed|Falha de logon/.test(e.message))pedeLogin(base);const off=/Failed to fetch/.test(e.message);$('lista').innerHTML=`<div class="erro-api">${off?'O painel está fechado. Abra o atalho do Painel de novo.':'Não conectou: '+esc(e.message)}<br><small>${off?'A janela preta do painel precisa ficar aberta.':'Confira a VPN.'}</small></div>`}
 }
 async function semFab(base){
   let d;try{d=await api('/api/diag?base='+base)}catch(e){return}

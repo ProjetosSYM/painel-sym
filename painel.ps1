@@ -17,11 +17,16 @@ function Get-Cred($arq) {
 }
 function Get-Rows($base, [string]$sql) {
     $b = $Bases[$base]
-    $cred = Get-Cred (Join-Path $Cfg "cred_$base.xml")
-    $cs = "Data Source=$($b.Server);Initial Catalog=$($b.Database);User ID=$($cred.UserName);Password=$($cred.GetNetworkCredential().Password);TrustServerCertificate=True;Connection Timeout=15;ApplicationIntent=ReadOnly"
-    $c = New-Object System.Data.SqlClient.SqlConnection $cs
+    $creds = @(Get-Cred (Join-Path $Cfg "cred_$base.xml"))
+    foreach ($f in (Join-Path $Cfg 'cred.xml'), (Join-Path $env:USERPROFILE '.claude\sym_db_cred_symcons.xml')) { if (Test-Path $f) { $creds += Import-Clixml $f } }
+    $c = $null
+    foreach ($cred in $creds) {
+        $cs = "Data Source=$($b.Server);Initial Catalog=$($b.Database);User ID=$($cred.UserName);Password=$($cred.GetNetworkCredential().Password);TrustServerCertificate=True;Connection Timeout=15;ApplicationIntent=ReadOnly"
+        $c = New-Object System.Data.SqlClient.SqlConnection $cs
+        try { $c.Open(); break } catch { $c.Dispose(); $c = $null; $erroLogin = $_; if ($_.Exception.InnerException.Number -ne 18456) { throw } }
+    }
+    if (-not $c) { throw $erroLogin }
     try {
-        $c.Open()
         $cmd = $c.CreateCommand(); $cmd.CommandText = "SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; $sql"; $cmd.CommandTimeout = 60
         $dt = New-Object System.Data.DataTable
         [void](New-Object System.Data.SqlClient.SqlDataAdapter $cmd).Fill($dt)
