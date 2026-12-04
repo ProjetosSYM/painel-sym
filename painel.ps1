@@ -8,11 +8,16 @@ $Bases = [ordered]@{}
     if ($h.Cred) { $h.Cred = Join-Path $Cfg $h.Cred; if (-not (Test-Path $h.Cred)) { $h.Remove('Cred') } }
     $Bases[$_.Name] = $h
 }
-if (-not (Test-Path $credPadrao)) { Write-Host 'Rode o Instalar.cmd primeiro.'; pause; exit 1 }
+function Get-Cred($arq) {
+    if ($arq -and (Test-Path $arq)) { return Import-Clixml $arq }
+    if (Test-Path $credPadrao) { return Import-Clixml $credPadrao }
+    $d = Join-Path $PSScriptRoot 'conexao.dat'
+    if (Test-Path $d) { $cx = @(Get-Content $d); return New-Object PSCredential($cx[0], (ConvertTo-SecureString ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($cx[1]))) -AsPlainText -Force)) }
+    throw 'SEMLOGIN'
+}
 function Get-Rows($base, [string]$sql) {
     $b = $Bases[$base]
-    $credFile = if ($b.Cred) { $b.Cred } else { $credPadrao }
-    $cred = Import-Clixml $credFile
+    $cred = Get-Cred $b.Cred
     $cs = "Data Source=$($b.Server);Initial Catalog=$($b.Database);User ID=$($cred.UserName);Password=$($cred.GetNetworkCredential().Password);TrustServerCertificate=True;Connection Timeout=15;ApplicationIntent=ReadOnly"
     $c = New-Object System.Data.SqlClient.SqlConnection $cs
     try {
@@ -304,7 +309,8 @@ try {
         try {
             if (-not $admin -and $u.AbsolutePath -in '/api/corrigir', '/api/backup') { Json $ctx @{ erro = 'Somente o administrador pode corrigir ou fazer backup.' } 403; continue }
             switch ($u.AbsolutePath) {
-                '/api/quem' { Json $ctx @{ admin = [bool]$admin } }
+                '/api/quem' { $tem = $true; try { [void](Get-Cred $null) } catch { $tem = $false }; Json $ctx @{ admin = [bool]$admin; login = $tem } }
+                '/api/login' { $j = Ler-Corpo $ctx | ConvertFrom-Json; New-Item -ItemType Directory -Force $Cfg | Out-Null; New-Object PSCredential($j.u, (ConvertTo-SecureString $j.p -AsPlainText -Force)) | Export-Clixml $credPadrao; Json $ctx @{ ok = $true } }
                 '/' { Responder $ctx 200 'text/html; charset=utf-8' ([IO.File]::ReadAllBytes("$PSScriptRoot\index.html")) }
                 '/api/bases' { Json $ctx @($Bases.Keys | ForEach-Object { [pscustomobject]@{ id = $_; nome = $Bases[$_].Nome } }) }
                 '/api/vidros' { if (-not $Bases.Contains($q['base'])) { throw 'Base desconhecida' }; Json $ctx (Lista (Api-Vidros $q['base'])) }

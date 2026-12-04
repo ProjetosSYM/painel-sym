@@ -3,3 +3,4 @@ backups/*
 !backups/.gitkeep
 !pedidos/.gitkeep
 *.log
+conexao.dat
