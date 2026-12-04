@@ -186,7 +186,7 @@ GROUP BY pp.produto_codigo, pp.produto_descricao
     if ($layIna.Count) { $P.layer += Problema 'aviso' 'Layers inativos' ($layIna -join ', ') 'CPJ003 → Layer → Ativo' }
     if ((Lista $est).Count -and -not (Lista $lay).Count) { $P.layer += Problema 'erro' 'Nenhum layer' 'Os estilos não estão em nenhum layer.' 'CPJ003 → Layer → aba Estilos' }
 
-    if ((Lista $est).Count -and -not (Lista $proj).Count) { $P.projeto += Problema 'erro' 'Nenhum projeto usa esses estilos' 'Nenhuma peça de projeto ativo usa os estilos desse vidro.' 'Projeto → Peças → Estilo' }
+    if ((Lista $est).Count -and -not (Lista $proj).Count) { $P.projeto += Problema 'info' 'Vidro órfão de projeto' 'Nenhuma peça de projeto ativo usa os estilos desse vidro. Normal se ele só vende avulso.' 'Projeto → Peças → Estilo (só se o vidro deve sair em projeto)' }
 
     [ordered]@{
         fab = $fab; atributos = Lista $atr; sym = $sym
