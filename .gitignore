@@ -1,0 +1,5 @@
+pedidos/*.json
+backups/*
+!backups/.gitkeep
+!pedidos/.gitkeep
+*.log

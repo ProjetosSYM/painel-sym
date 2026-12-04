@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel de Ligações do Vidro — SYM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#f4f6fb;--card:#fff;--ink:#1d2433;--sub:#667085;--line:#e4e8f0;
+  --ok:#16a34a;--okbg:#e8f8ee;--warn:#d97706;--warnbg:#fff4e0;--err:#dc2626;--errbg:#fdecec;
+  --info:#2563eb;--infobg:#e8f0fe;--idle:#c3cad8;--acc:#4f46e5;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;background:linear-gradient(90deg,#312e81,#4f46e5);color:#fff;box-shadow:0 2px 10px #0002}
+header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.2px}
+header h1 span{opacity:.7;font-weight:400}
+header .grow{flex:1}
+header select{font:inherit;padding:7px 12px;border-radius:8px;border:0;min-width:220px}
+.layout{display:grid;grid-template-columns:330px 1fr;height:calc(100vh - 58px)}
+aside{background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.filtros{padding:16px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.filtros label{font-size:11px;text-transform:uppercase;color:var(--sub);letter-spacing:.6px}
+.filtros select,.filtros input{font:inherit;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fafbfd}
+.lista{overflow:auto;flex:1;padding:8px}
+.vid{padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
+.vid:hover{background:#f3f4ff}
+.vid.sel{background:#eef0ff;border-color:#c7cbfb}
+.vid b{display:block;font-size:13px}
+.vid small{color:var(--sub)}
+.vid.ina{opacity:.5}
+.cont{font-size:12px;color:var(--sub);padding:8px 16px;border-top:1px solid var(--line)}
+main{overflow:auto;padding:24px 28px}
+.vazio{display:flex;flex-direction:column;align-items:center;justify-content:center;height:70%;color:var(--sub);text-align:center}
+.vazio .big{font-size:56px;margin-bottom:8px}
+.topo{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.topo h2{margin:0;font-size:22px}
+.topo .cod{font-family:Consolas,monospace;background:#eef0ff;color:var(--acc);padding:3px 10px;border-radius:6px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{background:#f1f3f8;border-radius:20px;padding:3px 10px;font-size:12px;color:#344054}
+.btn{font:inherit;border:0;background:var(--acc);color:#fff;padding:9px 16px;border-radius:9px;cursor:pointer;font-weight:600}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.5;cursor:wait}
+.banner{border-radius:14px;padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600;opacity:0;transform:translateY(-6px);transition:.4s}
+.banner.on{opacity:1;transform:none}
+.banner.ok{background:var(--okbg);color:var(--ok)}
+.banner.warn{background:var(--warnbg);color:var(--warn)}
+.banner.err{background:var(--errbg);color:var(--err)}
+.banner .ico{font-size:22px}
+.banner small{display:block;font-weight:400;color:var(--ink);opacity:.75}
+.pipe{background:var(--card);border-radius:16px;padding:26px 20px 18px;box-shadow:0 1px 3px #0000000d;position:relative;margin-bottom:20px}
+.etapas{display:grid;grid-template-columns:repeat(7,1fr);position:relative}
+.trilho{position:absolute;top:30px;left:7%;right:7%;height:6px;background:var(--line);border-radius:6px;overflow:hidden}
+.trilho i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),#22c55e);transition:width .45s ease;border-radius:6px}
+.trilho i.parou{background:linear-gradient(90deg,var(--ok),var(--err))}
+.et{text-align:center;position:relative;cursor:pointer;z-index:1}
+.bola{width:66px;height:66px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#fff;border:4px solid var(--idle);transition:.35s;position:relative}
+.et.ok .bola{border-color:var(--ok);background:var(--okbg)}
+.et.warn .bola{border-color:var(--warn);background:var(--warnbg)}
+.et.err .bola{border-color:var(--err);background:var(--errbg);animation:pulsa 1.4s infinite}
+.et.ativa .bola{transform:scale(1.12)}
+.et.sel .bola{box-shadow:0 0 0 5px #4f46e533}
+.bola .sel{position:absolute;bottom:-4px;right:-6px;font-size:13px;background:#fff;border-radius:50%;width:24px;height:24px;display:none;align-items:center;justify-content:center;box-shadow:0 1px 4px #0003;font-weight:700}
+.et.ok .bola .sel{display:flex;color:var(--ok)}
+.et.warn .bola .sel{display:flex;color:var(--warn)}
+.et.err .bola .sel{display:flex;color:var(--err)}
+.et b{display:block;font-size:13px}
+.et small{color:var(--sub);font-size:12px}
+@keyframes pulsa{0%,100%{box-shadow:0 0 0 0 #dc262655}50%{box-shadow:0 0 0 10px #dc262600}}
+.dica{text-align:center;color:var(--sub);font-size:12px;margin-top:12px}
+.cols{display:grid;grid-template-columns:minmax(360px,1fr) 1.3fr;gap:20px}
+.box{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:0 1px 3px #0000000d;min-width:0}
+.box h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+.box h3 .n{background:#f1f3f8;border-radius:12px;padding:1px 9px;font-size:12px;color:var(--sub)}
+.prob{border-radius:12px;padding:12px 14px;margin-bottom:10px;border-left:5px solid}
+.prob.erro{background:var(--errbg);border-color:var(--err)}
+.prob.aviso{background:var(--warnbg);border-color:var(--warn)}
+.prob.info{background:var(--infobg);border-color:var(--info)}
+.prob .t{font-weight:600;display:flex;gap:8px;align-items:center}
+.prob .tag{font-size:10px;text-transform:uppercase;letter-spacing:.5px;background:#fff9;border-radius:6px;padding:2px 7px;font-weight:600;color:var(--sub)}
+.prob p{margin:6px 0 8px;color:#344054;line-height:1.45}
+.onde{display:inline-flex;gap:6px;align-items:center;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;color:#312e81}
+.tudo-ok{text-align:center;padding:30px 10px;color:var(--ok)}
+.tudo-ok div{font-size:44px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--sub);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #f0f2f6;vertical-align:top}
+td code,.mono{font-family:Consolas,monospace;font-size:12px}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11px;font-weight:600}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.err{background:var(--errbg);color:var(--err)}.pill.warn{background:var(--warnbg);color:var(--warn)}
+.arv details{margin:4px 0 4px 6px;border-left:2px solid var(--line);padding-left:12px}
+.arv summary{cursor:pointer;padding:5px 0;list-style:none;display:flex;align-items:center;gap:8px}
+.arv summary::-webkit-details-marker{display:none}
+.arv summary:before{content:"▸";color:var(--sub);transition:.2s;display:inline-block}
+.arv details[open]>summary:before{transform:rotate(90deg)}
+.arv .folha{margin:3px 0 3px 26px;color:#344054}
+.arv .cond{font-family:Consolas,monospace;font-size:11px;color:var(--sub);background:#f6f7fa;border-radius:5px;padding:1px 6px}
+.arv .ic{width:22px;text-align:center}
+.carregando{display:flex;align-items:center;gap:10px;color:var(--sub);padding:20px}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.erro-api{background:var(--errbg);color:var(--err);padding:14px;border-radius:12px}
+.simgrid{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:20px;align-items:start}
+@media(max-width:1250px){.cols,.simgrid{grid-template-columns:1fr}}
+@media(max-width:900px){.layout{grid-template-columns:260px 1fr}.bola{width:52px;height:52px;font-size:21px}.trilho{top:23px}main{padding:16px}}
+.btn.claude{background:linear-gradient(90deg,#d97757,#c4623f)}
+.btn.mini{padding:5px 10px;font-size:12px;border-radius:8px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);background:#1d2433;color:#fff;padding:12px 20px;border-radius:12px;box-shadow:0 8px 24px #0004;opacity:0;transition:.3s;z-index:9;font-weight:600}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#filaBox{position:fixed;right:20px;bottom:20px;display:grid;gap:10px;z-index:8;max-width:380px}
+.fila{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px #0003;border-left:6px solid var(--acc)}
+.fila small{display:block;color:var(--sub);margin-top:3px}.fila a{margin-left:auto;color:var(--sub);text-decoration:none}
+.fila.aguardando_ok{border-color:var(--warn)}.fila.feito{border-color:var(--ok)}.fila.erro,.fila.cancelado{border-color:var(--err)}
+.fila.novo span,.fila.analisando span,.fila.corrigindo span{animation:gira 2s linear infinite;display:inline-block}
+.leg{display:flex;gap:14px;justify-content:center;margin-top:6px;font-size:12px;color:var(--sub)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.simbox{margin:20px 0;border:2px solid #8b5cf6;background:linear-gradient(135deg,#f5f3ff,#fff 60%);box-shadow:0 6px 24px rgba(139,92,246,.15)}
+.simtopo{display:flex;gap:14px;align-items:center;margin-bottom:14px}.simtopo p{margin:4px 0 0;color:var(--sub)}
+.simico{font-size:28px;width:52px;height:52px;border-radius:14px;background:#8b5cf6;display:grid;place-items:center;flex:none}
+.projchips{display:flex;flex-wrap:wrap;gap:10px}
+.pchip{font:inherit;cursor:pointer;text-align:left;border:1.5px solid #ddd6fe;background:#fff;border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;min-width:180px;transition:.15s}
+.pchip:hover{border-color:#8b5cf6;transform:translateY(-1px)}.pchip small{color:var(--sub)}
+.pchip.on{background:#8b5cf6;border-color:#8b5cf6;color:#fff}.pchip.on small{color:#ede9fe}
+.simvazio{padding:14px;border-radius:10px;background:#f1f5f9;color:var(--sub)}
+
+html.noite{--bg:#0b1220;--card:#121a2b;--ink:#e6ebf5;--sub:#8a96ad;--line:#22304a;
+ --okbg:#0f2a1c;--warnbg:#2c2110;--errbg:#2d1416;--infobg:#132544;--idle:#33405a;--acc:#3b82f6;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--info:#60a5fa}
+html.noite body{background:radial-gradient(1200px 600px at 80% -10%,#13254a 0,transparent 60%),var(--bg)}
+html.noite header{background:linear-gradient(90deg,#0a1630,#0f2c5c 60%,#1d4ed8);border-bottom:1px solid #1e3a6e}
+html.noite .box,html.noite aside,html.noite .pipe,html.noite .topo{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink);box-shadow:0 4px 20px #0006}
+html.noite select,html.noite input,html.noite .filtros select,html.noite .filtros input{background:#0e1626!important;color:var(--ink);border:1px solid var(--line)!important}
+html.noite .vid:hover{background:#17223a}html.noite .vid.sel{background:#16284a;border-color:#2b4c8a}
+html.noite .chip,html.noite .tag,html.noite .n,html.noite .onde,html.noite .cod{background:#1a2540!important;color:#c7d2fe!important;border-color:#2a3a5e!important}
+html.noite .simbox{background:linear-gradient(135deg,#1b1640,#121a2b 60%)!important;border-color:#7c3aed!important}
+html.noite .pchip{background:#0e1626;border-color:#3b2f73;color:var(--ink)}html.noite .pchip.on{background:#7c3aed;color:#fff}
+html.noite .simvazio,html.noite details,html.noite table td,html.noite table th{background:transparent;color:var(--ink);border-color:var(--line)}
+html.noite .mono,html.noite b{color:#e6ebf5}
+html.noite .prob p{color:#cbd5e1}html.noite .prob .t{color:#f1f5f9}
+html.noite details summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.marca{display:flex;align-items:center;gap:10px}.marca .lg{font-weight:800;letter-spacing:2px;background:#fff;color:#1d4ed8;border-radius:8px;padding:3px 9px;font-size:15px}
+.tema{background:#ffffff22;border:1px solid #ffffff44;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+html.leitor .btn.claude,html.leitor #bkp{display:none!important}
+.abas{display:flex;gap:6px;margin:16px 0 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.aba{font:inherit;cursor:pointer;background:transparent;border:0;border-bottom:3px solid transparent;color:var(--sub);padding:10px 16px;font-weight:600;font-size:14px}
+.aba:hover{color:var(--ink)}.aba.on{color:var(--acc);border-bottom-color:var(--acc)}
+.pane{display:none;padding-top:16px}.pane.on{display:block}
+.semaf{font-size:16px;padding:16px 20px!important;border-radius:14px}
+#top3 h3,#emp h3{margin-top:0}
+.top{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;margin-bottom:8px;border-left:5px solid}
+.top.erro{background:var(--errbg);border-color:var(--err)}.top.aviso{background:var(--warnbg);border-color:var(--warn)}.top.info{background:var(--infobg);border-color:var(--info)}
+.top .num{font-weight:800;font-size:20px;width:30px;text-align:center;opacity:.6}.top small{display:block;color:var(--sub);margin-top:2px}
+.lnk{font:inherit;background:none;border:0;color:var(--acc);cursor:pointer;font-weight:600;padding:6px 0}
+details.prob{padding:0;overflow:hidden}details.prob>summary{list-style:none;cursor:pointer;padding:12px 14px}details.prob>summary::-webkit-details-marker{display:none}
+details.prob>p,details.prob>div{margin-left:14px;margin-right:14px}details.prob[open]>div:last-child{margin-bottom:12px}
+details.prob .ver{margin-left:auto;font-size:12px;color:var(--acc);font-weight:600}details.prob[open] .ver{visibility:hidden}
+.sub{color:var(--sub);margin:0 0 10px}.chk{display:inline-flex;gap:6px;align-items:center;margin-bottom:10px;color:var(--sub);cursor:pointer}
+.tabwrap{overflow:auto}.emptab{width:100%;border-collapse:collapse}.emptab th,.emptab td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+.emptab td.ck{text-align:center;font-size:16px}.emptab .sim{color:var(--ok)}.emptab .nao{color:var(--err);font-weight:800}
+.emptab tr.furo td{background:rgba(239,68,68,.07)}.emptab tr.fab td{font-weight:600}
+.ticform{display:grid;grid-template-columns:2fr 1fr 2fr;gap:12px;margin:8px 0 14px}.ticform label{display:flex;flex-direction:column;gap:4px;font-size:11px;text-transform:uppercase;color:var(--sub);letter-spacing:.5px}
+.ticform select,.ticform input{font:inherit;font-size:14px;text-transform:none;padding:9px 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--card)}
+.resps{margin-bottom:14px;line-height:2}
+.veredito{border-radius:12px;padding:14px 16px;margin-bottom:10px;border-left:5px solid}.veredito small{display:block;color:var(--sub)}
+.veredito.ok{background:var(--okbg);border-color:var(--ok)}.veredito.err{background:var(--errbg);border-color:var(--err)}.veredito.warn{background:var(--warnbg);border-color:var(--warn)}
+.veredito ul{margin:6px 0 0;padding-left:20px}.veredito li{margin:6px 0}
+.msgsym{margin:8px 0 10px;padding:10px 12px;border-radius:8px;background:#fff4e0;color:#7a4a00;font-weight:600;border:1px solid #f5c97a}
+html.noite .msgsym{background:#3a2a10;color:#fcd9a0;border-color:#6b4c1a}
+html.noite .ticform select,html.noite .ticform input{background:#0e1626!important}
+@media(max-width:900px){.ticform{grid-template-columns:1fr}}
+html.noite .arv .folha,html.noite .arv .folha code,html.noite code{color:#cbd5e1}
+html.noite .arv .cond{background:#1a2540;color:#c7d2fe}
+html.noite .chip{color:#c7d2fe}
+html.noite [style*="#344054"],html.noite [style*="color:#1d2433"]{color:#cbd5e1!important}
+html.noite [style*="background:#f"],html.noite [style*="background: #f"]{background:#17223a!important;color:var(--ink)}
+body.home .layout{grid-template-columns:1fr;height:auto;min-height:calc(100vh - 58px)}
+body.home main{display:none}body.vidro aside{display:none}body.vidro .layout{grid-template-columns:1fr}
+body.vidro main{max-width:1400px;margin:0 auto;width:100%}
+.homecab{display:none}body.home .homecab{display:flex;gap:20px;align-items:flex-end;justify-content:space-between;padding:28px 32px 6px;flex-wrap:wrap}
+body.home .homecab h2{margin:0;font-size:24px}
+body.home aside{border:0;background:transparent;max-width:1400px;margin:0 auto;width:100%}
+body.home .filtros{grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr);grid-template-columns:none;align-items:end;padding:16px 32px;border:0;column-gap:12px;row-gap:4px}
+body.home .filtros input{grid-row:1 / span 2;align-self:end}
+body.home .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding:8px 32px 24px;overflow:visible}
+body.home .vid{margin:0;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--idle);border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px #0001;transition:.15s}
+body.home .vid:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0002}
+body.home .vid.okv{border-left-color:var(--ok)}body.home .vid.semv{border-left-color:var(--err)}body.home .vid.ina{border-left-color:var(--idle)}
+.vid .est{float:right;font-size:11px;font-weight:700;color:var(--sub)}.vid.okv .est{color:var(--ok)}.vid.semv .est{color:var(--err)}
+body.vidro .vid .est{display:none}
+body.home .cont{border:0;padding:0 32px 24px}
+.kpis{display:flex;gap:10px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:96px;text-align:center}
+.kpi b{display:block;font-size:22px}.kpi small{color:var(--sub);font-size:12px}.kpi.ok b{color:var(--ok)}.kpi.err b{color:var(--err)}.kpi.ina b{color:var(--sub)}
+.btn.volta{background:transparent!important;color:var(--acc)!important;border:1px solid var(--line)!important;box-shadow:none}
+@media(max-width:700px){body.home .filtros{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:1fr}body.home .filtros input{grid-row:auto}}
+body.lista .volta{display:none}
+details.prob .nosum{margin-left:auto}details.prob .nosum+.ver{margin-left:8px}
+.bprod{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #ffffff44;background:#ffffff1a;color:#fff;width:320px}
+.bprod::placeholder{color:#ffffffaa}
+.bres{display:none;position:fixed;top:64px;right:16px;width:min(560px,94vw);max-height:calc(100vh - 84px);overflow:auto;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px #0006;padding:12px}
+.bres.on{display:block}.bcab{display:flex;gap:8px;align-items:center;margin-bottom:8px}.bcab .lnk{margin-left:auto}
+.bitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}.bitem.ina{opacity:.6}
+.btop{display:flex;gap:6px;align-items:center;margin-bottom:2px}
+.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}.bgrid small{display:block;color:var(--sub);font-size:10px;text-transform:uppercase}
+.best{font-size:12px;color:var(--sub);margin-bottom:6px}.falta{color:var(--err)}
+@media(max-width:900px){.bprod{width:160px}.bgrid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca"><span class="lg">SYM</span><h1>Painel de Ligações do Vidro</h1></div>
+  <div class="grow"></div>
+  <label style="opacity:.8">Base</label>
+  <select id="base"></select>
+  <input id="bprod" class="bprod" placeholder="🔎 Buscar qualquer produto (código ou descrição)">
+  <button class="tema" id="lic" title="Módulos e empresas da base">📋 Licença</button>
+  <button class="tema" id="lay" title="Trocar entre grade e lista lateral" onclick="localStorage.layout=localStorage.layout==='lista'?'grade':'lista';modo(sel?'vidro':'home')">☰ Lista</button>
+  <button class="tema" id="tema" title="Tema claro/noturno">🌙</button>
+</header>
+<script>fetch("/api/quem").then(r=>r.json()).then(q=>{if(!q.admin)document.documentElement.classList.add("leitor")}).catch(()=>{});(()=>{const h=document.documentElement,b=document.getElementById("tema"),ap=t=>{h.classList.toggle("noite",t);b.textContent=t?"☀️":"🌙"};ap(localStorage.tema!=="claro");b.onclick=()=>{const t=!h.classList.contains("noite");localStorage.tema=t?"noite":"claro";ap(t)}})()</script>
+<div class="bres" id="bres"></div>
+<div class="layout">
+  <aside>
+    <div class="homecab"><div><h2 id="homeTit">Vidros da base</h2><p class="sub">Clique num vidro para ver a ligação da chapa até o projeto, os problemas, as empresas e simular um pedido.</p></div><div class="kpis" id="kpis"></div></div>
+    <div class="filtros">
+      <label>Referência</label><select id="fRef"></select>
+      <label>Cor</label><select id="fCor"></select>
+      <label>Espessura</label><select id="fEsp"></select>
+      <input id="busca" placeholder="🔎 Buscar código ou descrição">
+    </div>
+    <div class="lista" id="lista"></div>
+    <div class="cont" id="cont"></div>
+  </aside>
+  <main id="main">
+    <div class="vazio"><div class="big">🪟</div><h2>Escolha a base e um vidro</h2><p>O painel segue a ligação da chapa até o projeto<br>e mostra onde ela quebra e por quê.</p></div>
+  </main>
+</div>
+<script>
+const TIPOS={'00':'Acessório','01':'Chapa','04':'Engenharia/acabado','11':'Retalho','12':'Padrão','13':'Alumínio','15':'Meia chapa','17':'Estoque'};
+let btimer=null;
+function buscaIni(){
+  const i=$('bprod');if(!i)return;
+  i.oninput=()=>{clearTimeout(btimer);btimer=setTimeout(busca,350)};
+  i.onkeydown=e=>{if(e.key==='Escape'){i.value='';$('bres').classList.remove('on')}};
+  document.addEventListener('click',e=>{if(!e.target.closest('#bres')&&e.target.id!=='bprod')$('bres').classList.remove('on')});
+}
+async function busca(){
+  const q=$('bprod').value.trim(),r=$('bres');
+  if(q.length<2||!$('base').value){r.classList.remove('on');return}
+  r.classList.add('on');r.innerHTML='<div class="carregando"><div class="spin"></div>Buscando…</div>';
+  let l;try{l=arr(await api(`/api/busca?base=${$('base').value}&q=${encodeURIComponent(q)}`))}catch(e){r.innerHTML=`<div class="erro-api">${esc(e.message)}</div>`;return}
+  r.innerHTML=`<div class="bcab"><b>${l.length} produto(s)</b>${l.length>=40?' <small>(mostrando os 40 primeiros)</small>':''}<button class="lnk" onclick="$('bres').classList.remove('on')">fechar ✕</button></div>`+(l.length?l.map(x=>{
+    const vid=vidros.find(v=>v.id==x.id||v.id==x.fabid);
+    return `<div class="bitem${x.ina?' ina':''}"><div class="btop"><b class="mono">${esc(x.cod)}</b> <span class="pill">${esc(TIPOS[x.tipo]||('tipo '+(x.tipo||'?')))}</span>${x.ina?' <span class="pill err">inativo</span>':''}</div>
+     <div>${esc(x.des)}</div>
+     <div class="bgrid"><span><small>Grupo</small>${esc(x.grupo||'—')}</span><span><small>Pai</small>${esc(x.paicod||'—')}</span><span><small>Fabricação</small>${x.fabcod?esc(x.fabcod):'<i class="falta">vazia</i>'}</span><span><small>Empresas</small>${esc(x.emps||'nenhuma')}</span><span><small>Projetos</small>${x.projetos||0}</span></div>
+     ${x.estilos?`<div class="best"><small>Estilos:</small> ${esc(x.estilos)}</div>`:''}
+     ${vid?`<button class="btn mini" data-vid="${vid.id}">🔗 Ver ligação do vidro ${esc(vid.cod)}</button>`:''}</div>`}).join(''):'<div class="simvazio">Nada encontrado.</div>');
+  r.querySelectorAll('[data-vid]').forEach(b=>b.onclick=()=>{sel=vidros.find(v=>v.id==b.dataset.vid);r.classList.remove('on');modo('vidro');desenhaLista();analisa()});
+}
+document.addEventListener('DOMContentLoaded',()=>{buscaIni();modo('home')});
+
+async function licenca(){
+  const r=$('bres');if(!$('base').value){alert('Escolha a base');return}
+  r.classList.add('on');r.innerHTML='<div class="carregando"><div class="spin"></div>Lendo módulos e empresas…</div>';
+  let d;try{d=await api(`/api/licenca?base=${$('base').value}`)}catch(e){r.innerHTML=`<div class="erro-api">${esc(e.message)}</div>`;return}
+  const E=arr(d.empresas),M=arr(d.modulos),u=d.usuarios||{};
+  const tem=(m,e)=>String(m.emps||'').split(',').includes(String(e.id));
+  const flags=e=>[e.fabrica&&'fábrica',e.distrib&&'distribuidora',e.atacado&&'atacado',e.prodlocal&&'produção local',e.homolog&&'homologação'].filter(Boolean).join(' · ')||'—';
+  r.innerHTML=`<div class="bcab"><b>📋 Licença — ${esc($('base').selectedOptions[0].text)}</b><button class="lnk" onclick="$('bres').classList.remove('on')">fechar ✕</button></div>
+   <div class="kpis" style="margin-bottom:12px"><div class="kpi"><b>${E.filter(e=>!e.ina).length}</b><small>Empresas ativas</small></div><div class="kpi ok"><b>${u.ativos??0}</b><small>Usuários ativos</small></div><div class="kpi"><b>${u.master??0}</b><small>Master</small></div><div class="kpi ina"><b>${u.inativos??0}</b><small>Usuários inativos</small></div></div>
+   <h4 style="margin:6px 0">🏢 Empresas</h4>
+   <table class="emptab"><tr><th>#</th><th>Empresa</th><th>Tipo</th><th>Situação</th></tr>${E.map(e=>`<tr><td>${e.id}</td><td><b>${esc(e.nome||'')}</b> <small class="mono">${esc(e.sigla||'')}</small></td><td>${flags(e)}</td><td>${e.ina?'<span class="pill err">inativa</span>':'<span class="pill ok">ativa</span>'}</td></tr>`).join('')}</table>
+   <h4 style="margin:14px 0 6px">🧩 Módulos liberados</h4>
+   <table class="emptab"><tr><th>Módulo</th>${E.filter(e=>!e.ina).map(e=>`<th>Emp ${e.id}</th>`).join('')}</tr>${M.map(m=>`<tr><td style="${m.pai?'padding-left:26px;color:var(--sub)':'font-weight:600'}">${m.pai?'↳ ':''}${esc(m.des)}</td>${E.filter(e=>!e.ina).map(e=>`<td class="ck">${m.pai?'<small style="color:var(--sub)">—</small>':(tem(m,e)?'<span class="sim">✔</span>':'<span class="nao">✖</span>')}</td>`).join('')}</tr>`).join('')}</table>
+   <p class="sub" style="margin-top:8px">Liberação por módulo principal (EMPRESASYMMODULOMENU). Submódulos seguem o módulo pai.</p>`;
+}
+document.addEventListener('DOMContentLoaded',()=>{const b=$('lic');if(b)b.onclick=e=>{e.stopPropagation();licenca()}});
+let MODO='home';function modo(m){if(m)MODO=m;const g=localStorage.layout!=='lista';document.body.classList.toggle('home',g&&MODO==='home');document.body.classList.toggle('vidro',g&&MODO==='vidro');document.body.classList.toggle('lista',!g);const t=document.getElementById('lay');if(t)t.textContent=g?'☰ Lista':'▦ Grade';window.scrollTo(0,0)}
+const ETAPAS=[
+ {k:'sym',n:'Produto SYM',i:'🏭',d:'Pai de fabricação'},
+ {k:'chapa',n:'Chaparia',i:'🧱',d:'Chapas ligadas'},
+ {k:'fab',n:'Prod. Fabricação',i:'🔗',d:'O elo'},
+ {k:'acabado',n:'Vidro Acabado',i:'🪟',d:'Engenharia'},
+ {k:'estilo',n:'Estilo',i:'🎨',d:'Escolhe o vidro'},
+ {k:'layer',n:'Layer',i:'📐',d:'Desenho da peça'},
+ {k:'projeto',n:'Projeto',i:'📦',d:'Onde sai'}];
+const NIVEL={erro:3,aviso:2,info:1};
+let vidros=[],sel=null,dados=null,etapaSel=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const arr=x=>Array.isArray(x)?x:(x==null?[]:[x]);
+const uniq=(a,f)=>[...new Map(a.map(x=>[f(x),x])).values()];
+async function api(u){const r=await fetch(u);const j=await r.json();if(j&&j.erro)throw new Error(j.erro);return j}
+
+async function init(){
+  const b=await api('/api/bases');
+  $('base').innerHTML='<option value="">— escolha —</option>'+arr(b).map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join('');
+  const salva=localStorage.getItem('base');if(salva){$('base').value=salva;carregaVidros()}
+}
+$('base').onchange=()=>{localStorage.setItem('base',$('base').value);carregaVidros()};
+['fRef','fCor','fEsp'].forEach(id=>$(id).onchange=()=>{montaFiltros(id);desenhaLista()});
+$('busca').oninput=desenhaLista;
+
+async function carregaVidros(){
+  const base=$('base').value;vidros=[];sel=null;modo('home');
+  $('lista').innerHTML=base?'<div class="carregando"><div class="spin"></div>Lendo os vidros da base…</div>':'';
+  if(!base)return;
+  try{vidros=arr(await api('/api/vidros?base='+base)).map(v=>({...v,ref:String(v.ref??'').trim(),cor:String(v.cor??'').trim(),esp:String(v.esp??'').trim()}));montaFiltros();desenhaLista();if(!vidros.length)semFab(base)}
+  catch(e){$('lista').innerHTML=`<div class="erro-api">Não conectou: ${esc(e.message)}<br><small>Confira a VPN.</small></div>`}
+}
+async function semFab(base){
+  let d;try{d=await api('/api/diag?base='+base)}catch(e){return}
+  const nome=$('base').options[$('base').selectedIndex].text;
+  $('lista').innerHTML='<div class="prob erro" style="margin:8px">⛔ <b>Nenhum produto de fabricação</b><p>Veja o painel ao lado.</p></div>';
+  $('main').innerHTML=`<div class="banner on err"><span class="ico">⛔</span><div>A base ${esc(nome)} não tem nenhum produto de fabricação<small>Sem ele, nenhuma chapa se liga a nenhum vidro acabado.</small></div></div>
+  <div class="box"><h3>🩺 O que está causando</h3>
+  <div class="prob erro"><div class="t">⛔ Produtos nunca foram gravados pela tela</div><p>${d.chapasSemFab} de ${d.chapas} chapas estão com Fabricação vazia, e só ${d.comFab} de ${d.total} produtos têm Fabricação. O produto de fabricação só nasce quando a chapa é gravada no CPT001. Cadastro feito por SQL ou importação não gera.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="onde">🛠 CPT001 → abrir cada chapa (Matéria-Prima) → Gravar; depois regravar os acabados</span>
+  <button class="btn claude mini" data-pedido="${esc(`Base ${nome}: nenhum produto de fabricação. ${d.chapasSemFab} de ${d.chapas} chapas com produto_idfab vazio; só ${d.comFab} de ${d.total} produtos têm Fabricação. Gerar os produtos de fabricação (filhos do pai SYM de cada grupo, código = códigos produto dos atributos de Ligação na ordem da Sequência) e preencher produto_idfab das chapas e acabados com a mesma Ref/Cor/Esp.`)}">🛠 Corrigir por SQL</button></div></div></div>`;
+  ligaClaude('#main');
+}
+function opcoes(campo,filtro){return[...new Set(vidros.filter(filtro).map(v=>v[campo]||'(vazio)'))].sort()}
+function montaFiltros(mudou){
+  const r=$('fRef').value,c=$('fCor').value;
+  const set=(id,lista,atual)=>{$(id).innerHTML='<option value="">Todas</option>'+lista.map(x=>`<option${x===atual?' selected':''}>${esc(x)}</option>`).join('')};
+  if(!mudou){set('fRef',opcoes('ref',()=>true),'')}
+  if(!mudou||mudou==='fRef'){set('fCor',opcoes('cor',v=>!r||(v.ref||'(vazio)')===r),'')}
+  if(!mudou||mudou!=='fEsp'){set('fEsp',opcoes('esp',v=>(!r||(v.ref||'(vazio)')===r)&&(!$('fCor').value||(v.cor||'(vazio)')===$('fCor').value)),'')}
+}
+function filtrados(){
+  const r=$('fRef').value,c=$('fCor').value,e=$('fEsp').value,b=$('busca').value.toLowerCase();
+  return vidros.filter(v=>(!r||(v.ref||'(vazio)')===r)&&(!c||(v.cor||'(vazio)')===c)&&(!e||(v.esp||'(vazio)')===e)&&(!b||(v.cod+' '+v.des).toLowerCase().includes(b)))
+}
+function desenhaLista(){
+  const l=filtrados();
+  $('lista').innerHTML=l.map(v=>`<div class="vid ${v.ina?'ina':(v.usos?'okv':'semv')}${sel&&sel.id===v.id?' sel':''}" data-id="${v.id}"><span class="est">${v.ina?'inativo':(v.usos?'✔ ligado':'✖ sem acabado')}</span><b>${esc(v.des)}</b><small class="mono">${esc(v.cod)}</small>${v.pai?` <small style="color:var(--sub)">· pai ${esc(v.pai)} · ${v.usos??0} ligado(s)</small>`:''}${v.ina?' <span class="pill err">inativo</span>':''}</div>`).join('')||'<div class="carregando">Nenhum vidro com esse filtro.</div>';
+  $('cont').textContent=`${l.length} de ${vidros.length} produtos de fabricação`;
+  document.querySelectorAll('.vid').forEach(d=>d.onclick=()=>{sel=vidros.find(v=>v.id==d.dataset.id);modo('vidro');desenhaLista();analisa()});
+  const k=[vidros.length,vidros.filter(v=>!v.ina&&v.usos).length,vidros.filter(v=>!v.ina&&!v.usos).length,vidros.filter(v=>v.ina).length];
+  $('kpis').innerHTML=[['Vidros',k[0],''],['Ligados',k[1],'ok'],['Sem acabado',k[2],'err'],['Inativos',k[3],'ina']].map(([n,v,c])=>`<div class="kpi ${c}"><b>${v}</b><small>${n}</small></div>`).join('');
+  $('homeTit').textContent='Vidros da base '+($('base').selectedOptions[0]?.text||'');
+}
+
+async function analisa(){
+  etapaSel=null;
+  $('main').innerHTML=`<div class="topo"><div><h2>${esc(sel.des)} <span class="cod">${esc(sel.cod)}</span></h2>
+   <div class="chips">${['ref','cor','esp'].map(k=>sel[k]?`<span class="chip">${esc(sel[k])}</span>`:'').join('')}</div></div>
+   <div class="grow" style="flex:1"></div><button class="btn volta" id="volta">← Todos os vidros</button> <button class="btn" id="bkp" style="background:#0f766e">💾 Backup</button> <button class="btn" id="rever">↻ Reverificar</button></div>
+   <div class="banner semaf" id="banner"></div>
+   <div class="abas" id="abas">${[['resumo','📊 Resumo'],['prob','🩺 Problemas <span class="n" id="nprob">…</span>'],['emp','🏢 Empresas'],['sim','🧪 Simular'],['arv','🌳 Árvore'],['tic','🎫 Ticket']].map(([k,n],i)=>`<button class="aba${i?'':' on'}" data-t="${k}">${n}</button>`).join('')}</div>
+   <div class="pane on" id="t-resumo"><div class="pipe"><div class="etapas"><div class="trilho"><i id="barra"></i></div>
+   ${ETAPAS.map(e=>`<div class="et" id="et-${e.k}" data-k="${e.k}"><div class="bola">${e.i}<span class="sel"></span></div><b>${e.n}</b><small id="q-${e.k}">${e.d}</small></div>`).join('')}</div>
+   <div class="leg"><span><i style="background:var(--ok)"></i>ligado</span><span><i style="background:var(--warn)"></i>atenção</span><span><i style="background:var(--err)"></i>quebrado</span></div>
+   <div class="dica">Clique numa etapa para abrir os detalhes na aba Árvore</div></div>
+   <div class="box" id="top3"></div></div>
+   <div class="pane" id="t-prob"><div class="box" id="probs"><div class="carregando"><div class="spin"></div>Seguindo a ligação na base…</div></div></div>
+   <div class="pane" id="t-emp"><div class="box" id="emp"></div></div>
+   <div class="pane" id="t-sim"><div class="box simbox" id="sim"></div></div>
+   <div class="pane" id="t-arv"><div class="box" id="det"></div></div>
+   <div class="pane" id="t-tic"><div class="box" id="tic"></div></div>
+`;
+  $('rever').onclick=analisa;
+  $('volta').onclick=()=>modo('home');
+  $('bkp').onclick=async()=>{const b=$('bkp');b.disabled=true;b.textContent='💾 Salvando…';try{const r=await api(`/api/backup?base=${$('base').value}&fab=${sel.id}`);b.textContent='✔ Backup salvo';b.title=r.arquivo;alert('Backup salvo: '+r.arquivo+' ('+r.kb+' KB)')}catch(e){b.textContent='💾 Backup';alert(e.message)}b.disabled=false};
+  document.querySelectorAll('.aba').forEach(b=>b.onclick=()=>aba(b.dataset.t));
+  document.querySelectorAll('.et').forEach(d=>d.onclick=()=>{etapaSel=d.dataset.k;document.querySelectorAll('.et').forEach(x=>x.classList.toggle('sel',x===d));detalhe();aba('arv')});
+  $('rever').disabled=true;
+  try{dados=await api(`/api/cadeia?base=${$('base').value}&fab=${sel.id}`)}
+  catch(e){$('probs').innerHTML=`<div class="erro-api">${esc(e.message)}</div>`;$('rever').disabled=false;return}
+  empDados=null;await anima();$('rever').disabled=false;problemas();detalhe();simIni();resumo();carregaEmp();
+}
+let sim=null,resp={};
+function simIni(){
+  const ps=uniq(arr(dados.projetos),p=>p.id).sort((a,b)=>String(a.cod).localeCompare(b.cod));
+  $('sim').innerHTML=`<div class="simtopo"><div class="simico">🧪</div><div><h3 style="margin:0">Simular num projeto</h3><p>Esse vidro só é puxado quando o questionário é respondido de certo jeito. Clique num projeto, mude as respostas e veja peça por peça.</p></div></div>
+   ${ps.length?`<div class="projchips">${ps.map(p=>`<button class="pchip" data-id="${p.id}"><b>${esc(p.cod)}</b><small>${esc(p.des)}</small></button>`).join('')}</div>`:'<div class="simvazio">Nenhum projeto usa esse vidro ainda.</div>'}
+   <select id="simProj" style="display:none"><option value="">— escolha o projeto (${ps.length} usam esse vidro) —</option>${ps.map(p=>`<option value="${p.id}">${esc(p.cod)} · ${esc(p.des)}</option>`).join('')}</select>
+   <div id="simCorpo" style="margin-top:16px"></div>`;
+  $('simProj').onchange=async()=>{
+    const id=$('simProj').value;if(!id){$('simCorpo').innerHTML='';return}
+    $('simCorpo').innerHTML='<div class="carregando"><div class="spin"></div>Lendo peças e questionário…</div>';
+    try{sim=await api(`/api/projeto?base=${$('base').value}&fab=${sel.id}&proj=${id}`)}catch(e){$('simCorpo').innerHTML=`<div class="erro-api">${esc(e.message)}</div>`;return}
+    resp={};arr(sim.cotas).forEach(c=>{const n=parseFloat(String(c.padrao??'').replace(',','.'));resp[nt(c.tag)]=isNaN(n)?0:n});
+    simDesenha();
+  };
+  document.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>{document.querySelectorAll('.pchip').forEach(x=>x.classList.toggle('on',x===b));$('simProj').value=b.dataset.id;$('simProj').onchange()});
+  const pr=document.querySelector('.pchip');if(pr)pr.click();
+}
+const TAGS=s=>[...String(s||'').matchAll(/\{([^}]+)\}/g)].map(m=>m[1].trim());
+let VAL={};
+const limpa=s=>String(s??'').replace(/<[^>]+>/g,'').trim();
+const nt=t=>String(t||'').replace(/[{}]/g,'').trim();
+function expr(s,map,falta){
+  s=String(s).replace(/\{([^}]+)\}/g,(_,t)=>{t=t.trim();if(!(t in map)){if(falta)falta.push(t);return '0'}const v=Number(map[t]);return '('+(isNaN(v)?0:v)+')'});
+  return s.replace(/\bOU\b/gi,'||').replace(/\bE\b/gi,'&&').replace(/<>/g,'!=').replace(/([^<>!=])=(?!=)/g,'$1==').replace(/\bSE\s*\(/gi,'__se(').replace(/;/g,',');
+}
+function numero(f,map){const n=parseFloat(String(f??'').replace(',','.'));if(/^\s*-?[\d.,]+\s*$/.test(String(f??'')))return n;try{const r=Function('__se','return ('+expr(f,map)+')')((a,b,c)=>a?b:c);return typeof r==='boolean'?(r?1:0):Number(r)||0}catch(e){return 0}}
+function recalcula(){VAL={...resp};arr(sim.vars).forEach(v=>{VAL[nt(v.tag)]=numero(v.formula,VAL)})}
+function avalia(cond){
+  if(!cond||!String(cond).trim())return {ok:true,falta:[]};
+  const falta=[];
+  const s=expr(cond,VAL,falta);
+  try{return {ok:!!Function('__se','return ('+s+')')((a,b,c)=>a?b:c),falta}}catch(e){return {ok:null,falta,erro:true}}
+}
+function humano(cond){
+  if(!cond||!String(cond).trim())return '<small style="color:var(--sub)">sempre</small>';
+  const mapa=Object.fromEntries([...arr(sim.vars).map(v=>[nt(v.tag),nt(v.tag)+' = '+VAL[nt(v.tag)]]),...arr(sim.cotas).map(c=>[nt(c.tag),limpa(c.des)])]);
+  return esc(cond).replace(/\{([^}]+)\}/g,(m,t)=>{t=t.trim();return mapa[t]?`<span class="chip" title="{${esc(t)}}">${esc(mapa[t])}</span>`:`<span class="pill err" title="não existe no projeto">{${esc(t)}} ?</span>`});
+}
+function porque(cond,precisa){
+  const mapa=Object.fromEntries(arr(sim.cotas).map(c=>[nt(c.tag),limpa(c.des)]));
+  const partes=[...String(cond||'').matchAll(/\{([^}]+)\}\s*(<>|>=|<=|=|>|<)\s*(-?[\d.,]+)/g)].map(m=>{
+    const t=m[1].trim(),nome=mapa[t]||`{${t}}`,op=m[2],v=m[3];
+    if(op==='='&&(v==='0'||v==='1'))return `<b>${esc(nome)}</b> = ${v==='1'?'Sim':'Não'}`;
+    return `<b>${esc(nome)}</b> ${op} ${esc(v)}`});
+  const uniqP=[...new Set(partes)];
+  if(!uniqP.length)return precisa?`<code>${esc(cond)}</code>`:'a condição é verdadeira';
+  const ou=/\bOU\b/i.test(cond);
+  return uniqP.join(ou?' ou ':' e ');
+}
+function simDesenha(){setTimeout(()=>{if($('t-tic')&&$('t-tic').classList.contains('on'))ticketDesenha()},0);
+  recalcula();const pecas=arr(sim.pecas),linhas=arr(sim.linhas);
+  const usadas=new Set();
+  pecas.forEach(p=>{TAGS(p.cond).forEach(t=>usadas.add(t));linhas.filter(l=>l.est==p.est).forEach(l=>TAGS(l.cond).forEach(t=>usadas.add(t)))});
+  const varsUsadas=arr(sim.vars).filter(v=>usadas.has(nt(v.tag)));
+  varsUsadas.forEach(v=>TAGS(v.formula).forEach(t=>usadas.add(t)));
+  const cotas=arr(sim.cotas).filter(c=>usadas.has(nt(c.tag)));
+  const faltam=[...usadas].filter(t=>!(t in VAL));
+  const perg=cotas.map(c=>{c.tag=nt(c.tag);const v=resp[c.tag];
+    const campo=c.simnao?`<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-tag="${esc(c.tag)}" ${v?'checked':''}> ${v?'Sim':'Não'}</label>`
+      :`<input type="number" data-tag="${esc(c.tag)}" value="${v}" style="width:90px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px">`;
+    return `<tr><td><b>${esc(limpa(c.des))}</b><br><small class="mono" style="color:var(--sub)">{${esc(c.tag)}}${c.pergunta?'':' · variável calculada'}</small></td><td>${campo}</td></tr>`}).join('');
+  let resumo={ok:0,err:0,off:0};
+  const cards=pecas.map(p=>{
+    const ap=avalia(p.cond);
+    const ls=linhas.filter(l=>l.est==p.est);
+    let escolhida=null;
+    const rows=ls.map(l=>{const r=avalia(l.cond);const vale=r.ok===true;if(vale&&!escolhida)escolhida=l;return {l,r,vale}});
+    let st,msg;
+    if(ap.ok===false){st='off';msg='Peça não entra com essas respostas'}
+    else if(!ls.length){st='err';msg='Estilo sem nenhum vidro'}
+    else if(!escolhida){st='err';msg='Nenhuma linha do estilo fica verdadeira → o vidro não é puxado'}
+    else if(!escolhida.filho){st='err';msg=`Cai no ${escolhida.paicod}, que não tem ${sel.des} → "especificações não correspondem"`}
+    else{st='ok';msg=`Puxa ${escolhida.filho}`}
+    resumo[st]++;if(st==='off'&&!window.__verFora)return '';
+    const cor={ok:'var(--ok)',err:'var(--err)',off:'var(--idle)'}[st];
+    const nomePeca=(p.layers||p.estdes||'').split(' | ')[0].replace(/^\d+ · /,'');
+    let frase;
+    if(st==='ok')frase=`Usa o vidro <b class="mono">${esc(escolhida.filho)}</b> (${esc(limpa(escolhida.paides))})${escolhida.cond?` porque ${porque(escolhida.cond)}`:''}.`;
+    else if(st==='off')frase=`Essa peça não aparece com essas respostas. Ela entra quando ${porque(p.cond,true)}.`;
+    else if(!escolhida&&ls.length)frase=`Nenhuma opção do estilo bate com as respostas, então o vidro não sai. Para sair, por exemplo: ${porque(ls[0].cond,true)}.`;
+    else if(escolhida)frase=`As respostas levam ao <b class="mono">${esc(escolhida.paicod)}</b> (${esc(limpa(escolhida.paides))}), mas ele <b>não tem</b> ${esc(sel.des)}. No pedido sai "especificações não correspondem".`;
+    else frase='O estilo dessa peça não tem nenhum vidro cadastrado.';
+    const pedido=st==='err'?`Projeto ${sim.projeto.cod} (${sim.projeto.des}), peça ${p.seq} (${nomePeca}), estilo ${p.est} ${p.estdes}, vidro ${sel.des} (${sel.cod}). Respostas: ${Object.entries(resp).filter(([k,v])=>v).map(([k,v])=>k+'='+v).join(', ')||'todas 0'}. Problema: ${limpa(frase)}`:'';
+    return `<div style="border:1px solid var(--line);border-left:6px solid ${cor};border-radius:12px;padding:14px 16px;margin-bottom:10px;${st==='off'?'opacity:.6':''}">
+      <div style="display:flex;gap:10px;align-items:center"><span style="font-size:22px">${st==='ok'?'✅':st==='err'?'⛔':'⚪'}</span><div><b style="font-size:15px">Peça ${p.seq} · ${esc(nomePeca)}</b><div style="margin-top:3px;color:#344054">${frase}</div></div>
+      ${st==='err'?`<button class="btn claude" data-pedido="${esc(pedido)}" style="margin-left:auto;white-space:nowrap">🛠 Corrigir por SQL</button>`:''}</div>
+      <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--acc);font-size:12px">ver como o SYM decide (estilo ${p.est} · ${esc(p.estdes)})</summary>
+      <table style="margin-top:8px"><tr><th>Pai</th><th>Puxa quando</th><th>Filho desse vidro</th><th></th></tr>${rows.map(({l,r,vale})=>`<tr style="${l===escolhida?'background:#eef8f1':''}"><td><code>${esc(l.paicod)}</code><br><small>${esc(l.paides)}</small></td><td>${humano(l.cond)}</td><td>${l.filho?`<code>${esc(l.filho)}</code>`:'<span class="pill warn">não tem</span>'}</td><td>${l===escolhida?'<span class="pill ok">escolhido</span>':r.ok===null?'<span class="pill warn">?</span>':vale?'<small style="color:var(--sub)">verdadeira, mas vem depois</small>':'<small style="color:var(--sub)">falsa</small>'}</td></tr>`).join('')}</table></details></div>`}).join('');
+  $('simCorpo').innerHTML=`<div class="simgrid">
+    <div style="position:sticky;top:0"><h3>📝 Responda como no pedido</h3><p style="margin:-6px 0 10px;color:var(--sub);font-size:12px">Só aparecem as perguntas que mudam o vidro.</p>${cotas.length?`<table>${perg}</table>`:'<small style="color:var(--sub)">Nenhuma pergunta influencia o vidro nesse projeto.</small>'}${varsUsadas.length?`<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--acc);font-size:12px">🧮 variáveis calculadas (${varsUsadas.length})</summary><table>${varsUsadas.map(v=>`<tr><td><code>{${esc(nt(v.tag))}}</code><br><small class="mono" style="color:var(--sub)">${esc(v.formula)}</small></td><td><b>${VAL[nt(v.tag)]}</b></td></tr>`).join('')}</table></details>`:''}
+     ${faltam.length?`<div class="prob erro" style="margin-top:12px"><div class="t">⛔ Variável que não existe no projeto</div><p>${faltam.map(t=>`{${esc(t)}}`).join(', ')} aparece numa condição, mas não é pergunta nem variável desse projeto. O SYM trata como 0.</p><span class="onde">🛠 CPJ008 → condição da linha do estilo / peça do projeto</span></div>`:''}
+     <button class="btn" id="simPadrao" style="margin-top:12px;background:#64748b">↺ Voltar ao padrão</button></div>
+    <div><div class="banner on ${resumo.err?'err':'ok'}" style="margin-bottom:12px"><span class="ico">${resumo.err?'⛔':'✅'}</span><div>${resumo.ok} peça(s) puxam ${esc(sel.des)} · ${resumo.err} com problema · ${resumo.off} fora<small>Com as respostas ao lado.</small></div></div><label style="display:block;margin:-4px 0 10px;font-size:12px;color:var(--sub);cursor:pointer"><input type="checkbox" id="verFora" ${window.__verFora?'checked':''}> mostrar também as peças que ficam de fora</label>${cards||'Projeto sem peças.'}</div></div>`;
+  document.querySelectorAll('#simCorpo [data-tag]').forEach(i=>i.onchange=()=>{resp[i.dataset.tag]=i.type==='checkbox'?(i.checked?1:0):Number(i.value);simDesenha()});
+  ligaClaude('#simCorpo');
+  $('verFora').onchange=e=>{window.__verFora=e.target.checked;simDesenha()};
+  $('simPadrao').onclick=()=>$('simProj').onchange();
+}
+function contagem(k){
+  const d=dados;
+  return {sym:d.sym?1:0,chapa:arr(d.chapas).filter(c=>!c.ina).length,fab:d.fab?1:0,acabado:arr(d.acabados).length,
+   estilo:uniq(arr(d.estilos),e=>e.id).length,layer:uniq(arr(d.layers),l=>l.id).length,projeto:uniq(arr(d.projetos),p=>p.id).length}[k]
+}
+const ROT={sym:n=>n?dados.sym.cod:'sem pai',chapa:n=>`${n} chapa${n==1?'':'s'} ativa${n==1?'':'s'}`,fab:()=>dados.fab.cod,acabado:n=>`${n} acabado${n==1?'':'s'}`,estilo:n=>`${n} estilo${n==1?'':'s'}`,layer:n=>`${n} layer${n==1?'':'s'}`,projeto:n=>`${n} projeto${n==1?'':'s'}`};
+function status(k){const m=Math.max(0,...arr(dados.problemas[k]).map(p=>NIVEL[p.nivel]));return m===3?'err':m===2?'warn':'ok'}
+const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+async function anima(){
+  let quebra=-1;
+  for(let i=0;i<ETAPAS.length;i++){
+    const e=ETAPAS[i],el=$('et-'+e.k),st=status(e.k);
+    el.classList.add('ativa');await pausa(260);
+    el.classList.remove('ativa');el.classList.add(st);
+    el.querySelector('.sel').textContent=st==='ok'?'✓':st==='warn'?'!':'✕';
+    $('q-'+e.k).textContent=ROT[e.k](contagem(e.k));
+    if(st==='err'&&quebra<0)quebra=i;
+    const pct=quebra<0?(i/(ETAPAS.length-1))*100:(quebra/(ETAPAS.length-1))*100;
+    $('barra').style.width=pct+'%';if(quebra>=0)$('barra').classList.add('parou');
+    await pausa(120);
+  }
+  const b=$('banner'),algumAviso=ETAPAS.some(e=>status(e.k)==='warn');
+  if(quebra<0&&!algumAviso){b.className='banner ok';b.innerHTML='<span class="ico">✅</span><div>Ligação completa do começo ao fim<small>A chapa chega até os projetos sem nenhuma quebra.</small></div>'}
+  else if(quebra<0){b.className='banner warn';b.innerHTML='<span class="ico">⚠️</span><div>Ligação completa, mas com pontos de atenção<small>Veja abaixo o que conferir.</small></div>'}
+  else{b.className='banner err';b.innerHTML=`<span class="ico">⛔</span><div>A ligação quebra em: ${ETAPAS[quebra].n}<small>Veja abaixo o que pode estar causando e onde corrigir.</small></div>`}
+  requestAnimationFrame(()=>b.classList.add('on'));
+}
+let empDados=null;
+function aba(t){document.querySelectorAll('.aba').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='t-'+t));if(t==='tic')ticketDesenha()}
+function todosProb(){return ETAPAS.flatMap(e=>arr(dados.problemas[e.k]).map(p=>({...p,etapa:e.n}))).sort((a,b)=>NIVEL[b.nivel]-NIVEL[a.nivel])}
+function resumo(){
+  const t=todosProb(),ic={erro:'⛔',aviso:'⚠️',info:'ℹ️'};
+  $('nprob').textContent=t.length;
+  $('top3').innerHTML=`<h3>🎯 O que fazer primeiro</h3>`+(t.length?t.slice(0,3).map((p,i)=>`<div class="top ${p.nivel}"><span class="num">${i+1}</span><div><b>${ic[p.nivel]} ${esc(p.titulo)}</b><small>${esc(p.onde)}</small></div>${p.nivel!=='info'?`<button class="btn claude mini" style="margin-left:auto;white-space:nowrap" data-pedido="${esc(`Vidro ${sel.des} (${sel.cod}), etapa ${p.etapa}. ${p.titulo}: ${p.detalhe} Onde corrigir: ${p.onde}`)}">🛠 Corrigir por SQL</button>`:''}</div>`).join('')+(t.length>3?`<button class="lnk" onclick="aba('prob')">ver os ${t.length} problemas →</button>`:''):'<div class="tudo-ok"><div>🎉</div>Nada a fazer. A ligação está saudável.</div>');
+  ligaClaude('#top3');
+}
+async function carregaEmp(){
+  $('emp').innerHTML='<div class="carregando"><div class="spin"></div>Lendo empresas…</div>';
+  try{empDados=await api(`/api/empresas?base=${$('base').value}&fab=${sel.id}`)}catch(e){$('emp').innerHTML=`<div class="erro-api">${esc(e.message)}</div>`;return}
+  const E=arr(empDados.empresas).map(String),it=arr(empDados.itens);
+  const tem=(x,e)=>String(x.emps||'').split(',').includes(e);
+  const falt=it.filter(x=>x.papel!=='fab'&&E.some(e=>!tem(x,e)));
+  const nome={fab:'Fabricação',pai:'Pai',filho:'Acabado'};
+  const linha=x=>`<tr class="${x.papel}${E.some(e=>!tem(x,e))&&x.papel!=='fab'?' furo':''}"><td><span class="pill ${x.papel==='pai'?'info':x.papel==='fab'?'ok':''}">${nome[x.papel]}</span></td><td class="mono">${esc(x.cod)}</td><td>${esc(x.papel==='filho'?x.paicod:x.des)}</td>${E.map(e=>`<td class="ck">${tem(x,e)?'<span class="sim">✔</span>':'<span class="nao">✖</span>'}</td>`).join('')}</tr>`;
+  $('emp').innerHTML=`<h3>🏢 Em quais empresas cada item existe <span class="n">${falt.length} com falta</span></h3>
+   <p class="sub">O pedido de uma empresa só acha o vidro se o <b>pai</b> e o <b>acabado</b> existirem nela (CPT001 → produto → aba Estoque). ✖ = falta.</p>
+   <label class="chk"><input type="checkbox" id="soFalta" ${falt.length?'checked':''}> mostrar só o que tem falta</label>
+   <div class="tabwrap"><table class="emptab"><tr><th>Tipo</th><th>Código</th><th>Descrição / pai</th>${E.map(e=>`<th>Empresa ${e}</th>`).join('')}</tr><tbody id="empCorpo"></tbody></table></div>`;
+  const desenha=()=>{const l=$('soFalta').checked?it.filter(x=>x.papel==='fab'||falt.includes(x)):it;$('empCorpo').innerHTML=l.map(linha).join('')};
+  $('soFalta').onchange=desenha;desenha();
+  if($('t-tic').classList.contains('on'))ticketDesenha();
+}
+function ticketDesenha(){
+  const ps=uniq(arr(dados.projetos),p=>p.id).sort((a,b)=>String(a.cod).localeCompare(b.cod));
+  const E=empDados?arr(empDados.empresas).map(String):[];
+  const empSel=$('ticEmp')?$('ticEmp').value:(E[0]||'');
+  const proj=$('simProj')?$('simProj').value:'';
+  let h=`<div class="simtopo"><div class="simico" style="background:#0ea5e9">🎫</div><div><h3 style="margin:0">Modo ticket</h3><p>Monte o pedido igual ao cliente e veja, em uma frase, por que ele dá erro e onde corrigir.</p></div></div>
+   <div class="ticform"><label>Projeto<select id="ticProj"><option value="">— escolha —</option>${ps.map(p=>`<option value="${p.id}"${String(p.id)===proj?' selected':''}>${esc(p.cod)} · ${esc(p.des)}</option>`).join('')}</select></label>
+   <label>Empresa do pedido<select id="ticEmp">${E.map(e=>`<option${e===empSel?' selected':''}>${e}</option>`).join('')}</select></label>
+   <label>Vidro<input disabled value="${esc(sel.des)}"></label></div>`;
+  if(!proj||!sim){$('tic').innerHTML=h+'<div class="simvazio">Escolha o projeto.</div>';ligaTic();return}
+  recalcula();
+  const resps=arr(sim.cotas).filter(c=>resp[nt(c.tag)]).map(c=>`<span class="chip">${esc(limpa(c.des))}${resp[nt(c.tag)]!==1?' = '+resp[nt(c.tag)]:''}</span>`).join(' ')||'<small style="color:var(--sub)">nenhuma marcada</small>';
+  h+=`<div class="resps"><b>Respostas:</b> ${resps} <button class="lnk" onclick="aba('sim')">mudar respostas →</button></div>`;
+  const tem=(l,k)=>String(l[k]||'').split(',').includes(empSel);
+  const pecas=arr(sim.pecas).filter(p=>avalia(p.cond).ok);
+  if(!pecas.length){$('tic').innerHTML=h+'<div class="veredito warn">Com essas respostas nenhuma peça do projeto entra.</div>';ligaTic();return}
+  h+=pecas.map(p=>{
+    const L=arr(sim.linhas).filter(l=>String(l.est)===String(p.est)&&avalia(l.cond).ok);
+    const nomeEst=`Estilo: ${p.est} - ${esc(p.estdes||'')}`;
+    if(!L.length)return `<div class="veredito err"><b>Peça ${esc(p.seq)}</b> — ${nomeEst}: nenhuma linha do estilo vale com essas respostas.<small>CPJ008 → Estilo ${p.est} → conferir as condições</small></div>`;
+    const ok=L.filter(l=>l.filho&&tem(l,'paiemp')&&tem(l,'filhoemp'));
+    if(ok.length)return `<div class="veredito ok"><b>Peça ${esc(p.seq)}</b> — puxa <b class="mono">${esc(ok[0].filho)}</b> (pai ${esc(ok[0].paicod)}). ✔${ok.length>1?` <small>${ok.length} pais servem; o SYM usa o primeiro.</small>`:''}</div>`;
+    const causas=L.map(l=>!l.filho?`<li><b>${esc(l.paicod)}</b> (${esc(l.paides)}) não tem ${esc(sel.des)}. <small>CPT001 → ${esc(l.paicod)} → aba Estoque → criar a variação</small></li>`
+      :!tem(l,'paiemp')?`<li>pai <b>${esc(l.paicod)}</b> não está na empresa ${empSel}. <small>CPT001 → ${esc(l.paicod)} → aba Estoque → adicionar a empresa ${empSel}</small></li>`
+      :`<li>acabado <b>${esc(l.filho)}</b> (pai ${esc(l.paicod)}) não está na empresa ${empSel}. <small>CPT001 → ${esc(l.filho)} → aba Estoque → adicionar a empresa ${empSel}</small></li>`).join('');
+    return `<div class="veredito err"><b>Peça ${esc(p.seq)}</b> — dá erro no pedido:<div class="msgsym">${nomeEst} ${L.map(l=>esc(l.paicod)).join(';')}<br>As especificações selecionadas não correspondem a um produto cadastrado.</div><b>Por quê:</b><ul>${causas}</ul></div>`;
+  }).join('');
+  $('tic').innerHTML=h;ligaTic();
+}
+function ligaTic(){
+  if($('ticEmp'))$('ticEmp').onchange=ticketDesenha;
+  if($('ticProj'))$('ticProj').onchange=()=>{const b=document.querySelector(`.pchip[data-id="${$('ticProj').value}"]`);if(b)b.click()};
+}
+function problemas(){
+  const todos=ETAPAS.flatMap(e=>arr(dados.problemas[e.k]).map(p=>({...p,etapa:e.n})));
+  todos.sort((a,b)=>NIVEL[b.nivel]-NIVEL[a.nivel]);
+  const ic={erro:'⛔',aviso:'⚠️',info:'ℹ️'};
+  $('probs').innerHTML=`<h3>🩺 O que pode estar causando <span class="n">${todos.length}</span></h3>`+(todos.length?todos.map(p=>`<details class="prob ${p.nivel}"><summary class="t">${ic[p.nivel]} ${esc(p.titulo)} <span class="tag">${esc(p.etapa)}</span><span class="ver">ver</span></summary><p>${esc(p.detalhe)}</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="onde">🛠 ${esc(p.onde)}</span>${p.nivel!=='info'?`<button class="btn claude mini" data-pedido="${esc(`Vidro ${sel.des} (${sel.cod}), etapa ${p.etapa}. ${p.titulo}: ${p.detalhe} Onde corrigir: ${p.onde}`)}">🛠 Corrigir por SQL</button>`:p.titulo==='Acabados fora de estilo'?`<button class="btn claude mini" data-pedido="${esc(`Vidro ${sel.des} (${sel.cod}). Incluir em estilo os pais de acabado ${p.detalhe} Antes de gravar, perguntar em qual estilo (CPJ008) cada pai deve entrar e com qual condição.`)}">➕ Incluir em estilo</button>`:''}</div></details>`).join(''):'<div class="tudo-ok"><div>🎉</div>Nada encontrado. A ligação está saudável.</div>');
+  document.querySelectorAll('#probs details.prob').forEach(d=>{const b=d.querySelector('.btn.claude');if(b){const c=b.cloneNode(true);c.classList.add('nosum');d.querySelector('summary').insertBefore(c,d.querySelector('summary .ver'));b.remove()}});
+  ligaClaude('#probs');
+  document.querySelectorAll('#probs summary .claude').forEach(c=>c.addEventListener('click',e=>e.preventDefault()));
+}
+function ligaClaude(raiz){document.querySelectorAll(raiz+' .claude').forEach(b=>b.onclick=()=>pedeClaude(b.dataset.pedido))}
+async function pedeClaude(pedido){
+  const base=$('base').value;
+  let r;
+  try{r=await fetch('/api/corrigir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base,vidro:sel?`${sel.des} (${sel.cod})`:'',pedido})}).then(x=>x.json());if(r.erro)throw new Error(r.erro)}
+  catch(e){toast('Não consegui enviar: '+e.message);return}
+  fila(r.id);
+}
+const ST={novo:['📨','Pedido enviado. O Claude vai conferir por SQL…'],analisando:['🔎','O Claude está conferindo na base…'],aguardando_ok:['✋','O Claude propôs a correção. Confirme no chat do Claude.'],corrigindo:['🛠','Gravando a correção…'],feito:['✅','Corrigido!'],cancelado:['⛔','Correção cancelada.'],erro:['⚠️','Não deu para corrigir.']};
+function fila(id){
+  let box=$('filaBox');if(!box){box=document.createElement('div');box.id='filaBox';document.body.appendChild(box)}
+  const card=document.createElement('div');card.className='fila';card.id='f-'+id;box.appendChild(card);
+  const pinta=p=>{const [ic,tx]=ST[p.status]||['•',p.status];card.className='fila '+p.status;card.innerHTML=`<span style="font-size:20px">${ic}</span><div><b>${tx}</b>${p.resumo?`<small>${esc(p.resumo)}</small>`:''}<small class="mono">${esc(p.baseNome||'')} · pedido ${esc(id)}</small></div><a href="#" title="fechar">✕</a>`;card.querySelector('a').onclick=e=>{e.preventDefault();clearInterval(card._t);card.remove()}};
+  pinta({status:'novo'});
+  card._t=setInterval(async()=>{
+    let p;try{p=await api('/api/pedido?id='+id)}catch(e){return}
+    pinta(p);
+    if(['feito','cancelado','erro'].includes(p.status)){clearInterval(card._t);if(p.status==='feito'){toast('✅ Correção gravada. Atualizando o painel…');if(sel)analisa();else carregaVidros()}}
+  },4000);
+}function toast(m){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='on';clearTimeout(t._h);t._h=setTimeout(()=>t.className='',4500)}
+function tabela(cab,linhas){return `<table><tr>${cab.map(c=>`<th>${c}</th>`).join('')}</tr>${linhas.map(l=>`<tr>${l.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cab.length}" style="color:var(--sub)">Nada encontrado.</td></tr>`}</table>`}
+const ina=x=>x?'<span class="pill err">inativo</span>':'<span class="pill ok">ativo</span>';
+function detalhe(){
+  const d=dados,k=etapaSel;let h='';
+  if(!k){h='<h3>🌳 Árvore da ligação <span class="n">Acabado → Estilo → Layer → Projeto</span></h3>'+arvore()}
+  else if(k==='sym')h='<h3>🏭 Produto SYM</h3>'+(d.sym?tabela(['Código','Descrição','Grupo','Wizard'],[[`<code>${esc(d.sym.cod)}</code>`,esc(d.sym.des),esc(d.sym.grupo),`<code>${esc(d.sym.wiz)}</code>`]]):'Sem pai.')+'<h3 style="margin-top:18px">Ligação por grupo</h3>'+tabela(['Grupo','Atributos com Ligação'],arr(d.grupos).map(g=>[esc(g.grupo),`<code>${esc(g.lig)}</code>`]));
+  else if(k==='chapa')h=`<h3>🧱 Chapas <span class="n">${arr(d.chapas).length}</span></h3>`+tabela(['Código','Descrição','Grupo','Situação'],arr(d.chapas).map(c=>[`<code>${esc(c.cod)}</code>`,esc(c.des),esc(c.grupo),ina(c.ina)]))+(arr(d.outros).length?`<h3 style="margin-top:18px">Outros ligados (retalho, padrão…) <span class="n">${arr(d.outros).length}</span></h3>`+tabela(['Grupo','Qtde','Exemplo'],Object.values(arr(d.outros).reduce((a,o)=>{(a[o.grupo]=a[o.grupo]||{g:o.grupo,n:0,ex:o.cod}).n++;return a},{})).map(x=>[esc(x.g),x.n,`<code>${esc(x.ex)}</code>`])):'');
+  else if(k==='fab')h='<h3>🔗 Produto de fabricação</h3>'+tabela(['Código','Descrição','Peso','Situação'],[[`<code>${esc(d.fab.cod)}</code>`,esc(d.fab.des),d.fab.peso??'—',ina(d.fab.ina)]])+'<h3 style="margin-top:18px">Atributos que formam o código</h3>'+tabela(['Atributo','Valor','Código produto','Valor 1'],arr(d.atributos).map(a=>[esc(a.sig),esc(a.des),`<code>${esc(a.cod)}</code>`,a.valor1??'—']));
+  else if(k==='acabado')h=`<h3>🪟 Vidros acabados <span class="n">${arr(d.acabados).length}</span></h3>`+tabela(['Filho','Pai','Grupo','Roteiro'],arr(d.acabados).map(a=>[`<code>${esc(a.cod)}</code>${a.dup>1?' <span class="pill warn">duplicado</span>':''}<br><small>${esc(a.des)}</small>`,`<code>${esc(a.paicod)}</code>`,esc(a.grupo),a.rot?esc(a.rotdes):'<span class="pill err">sem roteiro</span>']))+(arr(d.faltando).length?`<h3 style="margin-top:18px">⛔ Pais sem esse filho <span class="n">${arr(d.faltando).length}</span></h3>`+tabela(['Pai','Descrição','Estilos'],arr(d.faltando).map(f=>[`<code>${esc(f.cod)}</code>`,esc(f.des),esc(f.estilos)])):'');
+  else if(k==='estilo')h=`<h3>🎨 Estilos</h3>`+tabela(['Estilo','Pai','Condição'],arr(d.estilos).map(e=>[`${e.id} · ${esc(e.des)}`,`<code>${esc(paiCod(e.pai))}</code>`,e.cond?`<code>${esc(e.cond)}</code>`:'<small style="color:var(--sub)">sempre</small>']));
+  else if(k==='layer')h=`<h3>📐 Layers</h3>`+tabela(['Layer','Estilo','Situação'],arr(d.layers).map(l=>[`${l.id} · ${esc(l.des)}`,esc(estDes(l.est)),l.ativo?'<span class="pill ok">ativo</span>':'<span class="pill err">inativo</span>']));
+  else if(k==='projeto')h=`<h3>📦 Projetos</h3>`+tabela(['Projeto','Descrição','Estilo','Peças'],arr(d.projetos).map(p=>[`<code>${esc(p.cod)}</code>`,esc(p.des),esc(estDes(p.est)),p.pecas]));
+  if(k)h=`<div style="text-align:right;margin:-6px 0 6px"><a href="#" id="volta" style="font-size:12px;color:var(--acc)">← ver árvore</a></div>`+h;
+  $('det').innerHTML=h;
+  const v=$('volta');if(v)v.onclick=ev=>{ev.preventDefault();etapaSel=null;document.querySelectorAll('.et').forEach(x=>x.classList.remove('sel'));detalhe()};
+}
+const paiCod=id=>(arr(dados.acabados).find(a=>a.pai==id)||{}).paicod||id;
+const estDes=id=>{const e=arr(dados.estilos).find(x=>x.id==id);return e?`${e.id} · ${e.des}`:id};
+function arvore(){
+  const d=dados,pais=uniq(arr(d.acabados).filter(a=>a.pai),a=>a.pai);
+  if(!pais.length)return '<div style="color:var(--sub)">Nenhum acabado ligado.</div>';
+  return '<div class="arv">'+pais.map(p=>{
+    const filhos=arr(d.acabados).filter(a=>a.pai==p.pai),ests=arr(d.estilos).filter(e=>e.pai==p.pai);
+    return `<details${pais.length<=3?' open':''}><summary><span class="ic">🪟</span><b class="mono">${esc(Object.entries(filhos.reduce((a,f)=>(a[f.cod]=(a[f.cod]||0)+1,a),{})).map(([c,n])=>n>1?c+' ×'+n:c).join(', '))}</b> <small style="color:var(--sub)">pai ${esc(p.paicod)} · ${ests.length} estilo(s)</small>${ests.length?'':' <span class="pill warn">fora de estilo</span>'}</summary>`+
+    ests.map(e=>{
+      const lays=uniq(arr(d.layers).filter(l=>l.est==e.id),l=>l.id),pr=arr(d.projetos).filter(x=>x.est==e.id);
+      const semLay=uniq(pr.filter(x=>!lays.some(l=>l.id==x.layer)),x=>x.id);
+      return `<details><summary><span class="ic">🎨</span>${e.id} · ${esc(e.des)} ${e.cond?`<span class="cond">${esc(e.cond)}</span>`:''} ${lays.length?'':'<span class="pill warn">sem layer</span>'}</summary>`+
+       lays.map(l=>{const pl=uniq(pr.filter(x=>x.layer==l.id),x=>x.id);
+         return `<details><summary><span class="ic">📐</span>${l.id} · ${esc(l.des)} <small style="color:var(--sub)">${pl.length} projeto(s)</small></summary>${pl.map(x=>`<div class="folha">📦 <code>${esc(x.cod)}</code> ${esc(x.des)} <small style="color:var(--sub)">· ${x.pecas} peça(s)</small></div>`).join('')||'<div class="folha" style="color:var(--sub)">nenhum projeto usa esse layer com esse estilo</div>'}</details>`}).join('')+
+       (semLay.length?`<details><summary><span class="ic">📦</span>Projetos com esse estilo em outro layer <small style="color:var(--sub)">${semLay.length}</small></summary>${semLay.map(x=>`<div class="folha">📦 <code>${esc(x.cod)}</code> ${esc(x.des)}</div>`).join('')}</details>`:'')+
+       '</details>'}).join('')+'</details>'}).join('')+'</div>';
+}
+init();
+</script>
+</body>
+</html>

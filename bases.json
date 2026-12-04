@@ -1,0 +1,10 @@
+{
+  "emvidros":  { "Nome": "EM Vidros Imperatriz", "Server": "10.8.0.25", "Database": "SYM" },
+  "videglass": { "Nome": "Videglass", "Server": "10.8.0.27\\sym,15200", "Database": "SYM", "Cred": "cred_videglass.xml" },
+  "tempermat": { "Nome": "Tempermat", "Server": "tcp:10.8.0.178,1433", "Database": "SYM", "Cred": "cred_tempermat.xml" },
+  "tempermed": { "Nome": "Tempermed", "Server": "10.8.0.202,51463", "Database": "SYM", "Cred": "cred_tempermed.xml" },
+  "simao":     { "Nome": "Simão", "Server": "10.8.0.19\\SYM,2433", "Database": "SYM" },
+  "hf":        { "Nome": "HF", "Server": "10.8.0.10", "Database": "SYM" },
+  "matrix":    { "Nome": "MATRIX", "Server": "10.8.1.52\\imp,2433", "Database": "SYM" },
+  "lab":       { "Nome": "LAB (METALS)", "Server": "10.8.1.52\\imp,2433", "Database": "SYM_METALS" }
+}
