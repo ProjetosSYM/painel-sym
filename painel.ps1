@@ -321,6 +321,7 @@ try {
                     $id = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
                     $obj = [ordered]@{ id = $id; base = $b.base; baseNome = $Bases[$b.base].Nome; vidro = $b.vidro; pedido = $b.pedido; status = 'novo'; criado = (Get-Date -Format 's'); resumo = '' }
                     [IO.File]::WriteAllText((Join-Path $PastaPedidos "$id.json"), (ConvertTo-Json $obj -Compress), (New-Object Text.UTF8Encoding $false))
+                    if (Get-Command claude -EA 0) { Start-Process cmd -ArgumentList '/k', "claude `"/painel $id`"" -WorkingDirectory $PSScriptRoot }
                     Write-Host "Pedido de correção $id criado" -ForegroundColor Yellow
                     Json $ctx $obj
                 }
